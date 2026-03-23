@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Money Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f0c040">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Money Tracker">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a23;
+    --card: #1c2130;
+    --border: #2a3045;
+    --accent: #f0c040;
+    --accent2: #4dffb4;
+    --danger: #ff5f6d;
+    --text: #e8ecf4;
+    --muted: #7a849e;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 6px;
+  }
+
+  .wrapper {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+  }
+  .card-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* Total Amount Input */
+  .total-input-wrap {
+    position: relative;
+  }
+  .total-input-wrap span {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.3rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #totalAmount {
+    width: 100%;
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 14px 14px 38px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.6rem;
+    color: var(--accent);
+    font-weight: 600;
+    outline: none;
+    transition: box-shadow 0.2s;
+  }
+  #totalAmount:focus {
+    box-shadow: 0 0 0 3px rgba(240,192,64,0.2);
+  }
+
+  /* Expense Rows */
+  .expense-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .expense-row {
+    display: grid;
+    grid-template-columns: 1fr 160px 36px;
+    gap: 8px;
+    align-items: center;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  .expense-row input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .expense-row input:focus { border-color: var(--accent2); }
+  .expense-row input[type="number"] {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--accent2);
+  }
+  .expense-row input::placeholder { color: var(--muted); }
+
+  .btn-remove {
+    background: rgba(255,95,109,0.12);
+    border: 1px solid rgba(255,95,109,0.25);
+    color: var(--danger);
+    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-remove:hover { background: rgba(255,95,109,0.25); }
+
+  .btn-add {
+    margin-top: 12px;
+    background: rgba(77,255,180,0.08);
+    border: 1px dashed rgba(77,255,180,0.3);
+    color: var(--accent2);
+    border-radius: 8px;
+    padding: 10px;
+    width: 100%;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .btn-add:hover { background: rgba(77,255,180,0.14); border-color: var(--accent2); }
+
+  /* Calculator */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  #calcDisplay {
+    grid-column: span 4;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.5rem;
+    color: var(--text);
+    text-align: right;
+    margin-bottom: 4px;
+    min-height: 58px;
+    word-break: break-all;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .calc-expr {
+    font-size: 0.72rem;
+    color: var(--muted);
+    min-height: 14px;
+  }
+
+  .calc-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 13px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    font-weight: 600;
+  }
+  .calc-btn:active { transform: scale(0.94); }
+  .calc-btn:hover { background: var(--border); }
+  .calc-btn.op { color: var(--accent); }
+  .calc-btn.eq { background: var(--accent); color: #111; border-color: var(--accent); grid-column: span 1; }
+  .calc-btn.eq:hover { background: #f5d060; }
+  .calc-btn.clear { color: var(--danger); }
+  .calc-btn.zero { grid-column: span 2; }
+  .calc-btn.use-btn {
+    grid-column: span 4;
+    background: rgba(240,192,64,0.1);
+    border: 1px solid rgba(240,192,64,0.3);
+    color: var(--accent);
+    font-family: 'Sora', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 10px;
+    margin-top: 2px;
+  }
+  .calc-btn.use-btn:hover { background: rgba(240,192,64,0.18); }
+
+  /* Calculate Button */
+  .btn-calculate {
+    background: linear-gradient(135deg, var(--accent), #e0a800);
+    color: #111;
+    border: none;
+    border-radius: var(--radius);
+    padding: 18px;
+    width: 100%;
+    font-family: 'Sora', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.15s;
+    box-shadow: 0 4px 24px rgba(240,192,64,0.3);
+  }
+  .btn-calculate:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-calculate:active { transform: scale(0.98); }
+
+  /* Result Panel */
+  #resultPanel {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .result-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .result-box .label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .result-box .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+  .result-box.green .value { color: var(--accent2); }
+  .result-box.yellow .value { color: var(--accent); }
+  .result-box.red .value { color: var(--danger); }
+  .result-box.full { grid-column: span 2; }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 10px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .progress-bar-bg {
+    background: var(--surface);
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.6s cubic-bezier(.22,1,.36,1);
+  }
+
+  /* Breakdown list */
+  .breakdown-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.88rem;
+    animation: fadeIn 0.25s ease;
+  }
+  .breakdown-item:last-child { border-bottom: none; }
+  .breakdown-item .name { color: var(--text); }
+  .breakdown-item .amt {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  /* Reset */
+  .btn-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.82rem;
+    margin-top: 12px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Warning */
+  .warning-badge {
+    display: inline-block;
+    background: rgba(255,95,109,0.15);
+    border: 1px solid rgba(255,95,109,0.3);
+    color: var(--danger);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  /* PDF Button */
+  .btn-pdf {
+    background: linear-gradient(135deg, #4dffb4, #00c896);
+    color: #111;
+    border: none;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    width: 100%;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: opacity 0.2s, transform 0.15s;
+    box-shadow: 0 4px 20px rgba(77,255,180,0.25);
+    margin-top: 12px;
+  }
+  .btn-pdf:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-pdf:active { transform: scale(0.98); }
+
+  /* Receipt Modal */
+  #receiptOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    overflow-y: auto;
+    padding: 30px 16px;
+  }
+  #receiptOverlay.open { display: block; }
+  .receipt-modal {
+    width: 420px;
+    max-width: 100%;
+    margin: 0 auto;
+    background: #0d0f14;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  }
+  .receipt-modal .rh {
+    background: #0d0f14;
+    text-align: center;
+    padding: 28px 20px 20px;
+    border-bottom: 2px solid #f0c040;
+  }
+  .receipt-modal .rh h2 { font-size: 20px; font-weight: 800; color: #f0c040; }
+  .receipt-modal .rh .rsub { color: #7a849e; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-top: 5px; }
+  .receipt-modal .rh .rdate { color: #7a849e; font-size: 11px; margin-top: 7px; }
+  .receipt-summary { display: flex; border-bottom: 1px solid #2a3045; }
+  .rs-box { flex: 1; padding: 14px 8px; text-align: center; border-right: 1px solid #2a3045; background: #161a23; }
+  .rs-box:last-child { border-right: none; }
+  .rs-box .rl { font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: #7a849e; margin-bottom: 5px; }
+  .rs-box .rv { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; }
+  .receipt-progress { padding: 12px 20px; background: #1c2130; border-bottom: 1px solid #2a3045; }
+  .rp-meta { display: flex; justify-content: space-between; font-size: 10px; color: #7a849e; margin-bottom: 5px; }
+  .rp-bg { background: #0d0f14; border-radius: 999px; height: 7px; overflow: hidden; }
+  .rp-fill { height: 100%; border-radius: 999px; }
+  .receipt-over { margin: 8px 20px; padding: 7px; background: rgba(255,95,109,0.1); border: 1px solid rgba(255,95,109,0.3); border-radius: 8px; text-align: center; color: #ff5f6d; font-size: 11px; font-weight: 700; }
+  .receipt-breakdown-title { padding: 12px 20px 6px; font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: #7a849e; background: #1c2130; }
+  .receipt-items { background: #1c2130; }
+  .receipt-item { display: flex; justify-content: space-between; padding: 9px 20px; font-size: 13px; border-bottom: 1px solid #2a3045; }
+  .receipt-item:nth-child(even) { background: #161a23; }
+  .receipt-item:last-child { border-bottom: none; }
+  .receipt-item .ri-name { color: #e8ecf4; }
+  .receipt-item .ri-amt { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #ff5f6d; }
+  .receipt-totals { background: #161a23; padding: 12px 20px; border-top: 1px solid #2a3045; }
+  .rt-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 12px; font-weight: 700; }
+  .receipt-footer { background: #0d0f14; text-align: center; padding: 12px; font-size: 9px; color: #7a849e; border-top: 1px solid #2a3045; }
+  .receipt-actions { display: flex; gap: 10px; padding: 14px 20px; background: #161a23; border-top: 1px solid #2a3045; }
+  .receipt-actions button { flex: 1; padding: 11px; border-radius: 8px; font-family: 'Sora', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; border: none; }
+  .btn-print-receipt { background: linear-gradient(135deg,#4dffb4,#00c896); color: #111; }
+  .btn-close-receipt { background: #2a3045; color: #7a849e; }
+
+  @media print {
+    body > * { display: none !important; }
+    #receiptOverlay { display: block !important; position: static !important; background: none !important; padding: 0 !important; }
+    .receipt-actions { display: none !important; }
+    .receipt-modal { box-shadow: none !important; width: 100% !important; }
+  }
+
+  /* PWA Install Banner */
+  #installBanner {
+    display: none;
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 720px;
+    background: linear-gradient(135deg, #1c2130, #161a23);
+    border: 1px solid #f0c040;
+    border-radius: 14px;
+    padding: 14px 18px;
+    z-index: 999;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  #installBanner.show { display: flex; }
+  #installBanner .ib-icon { font-size: 1.8rem; flex-shrink: 0; }
+  #installBanner .ib-text { flex: 1; }
+  #installBanner .ib-text strong { color: #f0c040; font-size: 0.9rem; display: block; }
+  #installBanner .ib-text span { color: #7a849e; font-size: 0.78rem; }
+  #installBanner .ib-btn {
+    background: #f0c040; color: #111; border: none;
+    border-radius: 8px; padding: 9px 16px;
+    font-family: 'Sora', sans-serif; font-size: 0.82rem;
+    font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  #installBanner .ib-close {
+    background: transparent; border: none; color: #7a849e;
+    font-size: 1.1rem; cursor: pointer; flex-shrink: 0; padding: 4px;
+  }
+
+  @media (max-width: 500px) {
+    .expense-row { grid-template-columns: 1fr 120px 36px; }
+    .result-grid { grid-template-columns: 1fr; }
+    .result-box.full { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 Money Tracker</h1>
+  <p>Track your budget, expenses & what's left</p>
+</div>
+
+<div class="wrapper">
+
+  <!-- Total Amount -->
+  <div class="card">
+    <div class="card-title">Total Amount I Have</div>
+    <div class="total-input-wrap">
+      <span>₨</span>
+      <input type="number" id="totalAmount" placeholder="0" min="0" />
+    </div>
+  </div>
+
+  <!-- Expenses -->
+  <div class="card">
+    <div class="card-title">Where I'm Spending / Giving</div>
+    <div class="expense-list" id="expenseList"></div>
+    <button class="btn-add" onclick="addExpense()">＋ Add Another Item</button>
+  </div>
+
+  <!-- Calculator -->
+  <div class="card">
+    <div class="card-title">Calculator</div>
+    <div class="calc-grid">
+      <div id="calcDisplay">
+        <div class="calc-expr" id="calcExpr"></div>
+        <div id="calcVal">0</div>
+      </div>
+      <button class="calc-btn clear" onclick="calcClear()">C</button>
+      <button class="calc-btn op" onclick="calcDel()">⌫</button>
+      <button class="calc-btn op" onclick="calcInput('%')">%</button>
+      <button class="calc-btn op" onclick="calcInput('/')">÷</button>
+
+      <button class="calc-btn" onclick="calcInput('7')">7</button>
+      <button class="calc-btn" onclick="calcInput('8')">8</button>
+      <button class="calc-btn" onclick="calcInput('9')">9</button>
+      <button class="calc-btn op" onclick="calcInput('*')">×</button>
+
+      <button class="calc-btn" onclick="calcInput('4')">4</button>
+      <button class="calc-btn" onclick="calcInput('5')">5</button>
+      <button class="calc-btn" onclick="calcInput('6')">6</button>
+      <button class="calc-btn op" onclick="calcInput('-')">−</button>
+
+      <button class="calc-btn" onclick="calcInput('1')">1</button>
+      <button class="calc-btn" onclick="calcInput('2')">2</button>
+      <button class="calc-btn" onclick="calcInput('3')">3</button>
+      <button class="calc-btn op" onclick="calcInput('+')">+</button>
+
+      <button class="calc-btn zero" onclick="calcInput('0')">0</button>
+      <button class="calc-btn" onclick="calcInput('.')">.</button>
+      <button class="calc-btn eq" onclick="calcEqual()">=</button>
+
+      <button class="calc-btn use-btn" onclick="useCalcResult()">↓ Use Result in Selected Field</button>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-top:10px;text-align:center;">
+      Click on any expense amount field first, then use calculator, then press "Use Result"
+    </div>
+  </div>
+
+  <!-- Calculate Button -->
+  <button class="btn-calculate" onclick="calculate()">⚡ Calculate Summary</button>
+
+  <!-- Result Panel -->
+  <div class="card" id="resultPanel">
+    <div class="card-title">Summary</div>
+    <div class="result-grid">
+      <div class="result-box yellow">
+        <div class="label">Total Budget</div>
+        <div class="value" id="rTotal">—</div>
+      </div>
+      <div class="result-box red">
+        <div class="label">Total Spent</div>
+        <div class="value" id="rSpent">—</div>
+      </div>
+      <div class="result-box green full">
+        <div class="label">Money Left</div>
+        <div class="value" id="rLeft">—</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Spent</span>
+        <span id="pctLabel">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div id="warningBadge" style="display:none">
+      <span class="warning-badge">⚠ Over Budget!</span>
+    </div>
+
+    <div style="margin-top:18px">
+      <div class="breakdown-title">Expense Breakdown</div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <button class="btn-reset" onclick="resetAll()">↺ Reset Everything</button>
+    <button class="btn-pdf" onclick="downloadReceipt()">🧾 Download Receipt as PDF</button>
+  </div>
+
+</div>
+
+<!-- Receipt Modal Overlay -->
+<div id="receiptOverlay">
+  <div class="receipt-modal" id="receiptModal">
+    <div class="rh">
+      <h2>💰 Money Tracker</h2>
+      <div class="rsub">Expense Receipt</div>
+      <div class="rdate" id="rDate"></div>
+    </div>
+    <div class="receipt-summary">
+      <div class="rs-box"><div class="rl">Total Budget</div><div class="rv" style="color:#f0c040" id="rrTotal">—</div></div>
+      <div class="rs-box"><div class="rl">Total Spent</div><div class="rv" style="color:#ff5f6d" id="rrSpent">—</div></div>
+      <div class="rs-box"><div class="rl">Money Left</div><div class="rv" id="rrLeft">—</div></div>
+    </div>
+    <div class="receipt-progress">
+      <div class="rp-meta"><span>Spent</span><span id="rrPct">0%</span></div>
+      <div class="rp-bg"><div class="rp-fill" id="rrBar" style="width:0%"></div></div>
+    </div>
+    <div class="receipt-over" id="rrOver" style="display:none">⚠ OVER BUDGET!</div>
+    <div class="receipt-breakdown-title">Expense Breakdown</div>
+    <div class="receipt-items" id="rrItems"></div>
+    <div class="receipt-totals">
+      <div class="rt-row"><span style="color:#7a849e">Total Spent</span><span style="color:#ff5f6d" id="rrSpent2">—</span></div>
+      <div class="rt-row"><span style="color:#7a849e">Remaining</span><span id="rrLeft2">—</span></div>
+    </div>
+    <div class="receipt-footer" id="rrFooter">Generated by Money Tracker</div>
+    <div class="receipt-actions">
+      <button class="btn-print-receipt" onclick="printReceipt()">🖨️ Print / Save as PDF</button>
+      <button class="btn-close-receipt" onclick="document.getElementById('receiptOverlay').classList.remove('open')">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PWA Install Banner -->
+<div id="installBanner">
+  <div class="ib-icon">💰</div>
+  <div class="ib-text">
+    <strong>Install Money Tracker</strong>
+    <span>Add to home screen — works offline too!</span>
+  </div>
+  <button class="ib-btn" id="installBtn">Install</button>
+  <button class="ib-close" id="installClose">✕</button>
+</div>
+
+<script>
+  // --- PWA: Register Service Worker ---
+  let deferredPrompt = null;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBanner').classList.remove('show');
+  });
+  document.getElementById('installClose').addEventListener('click', () => {
+    document.getElementById('installBanner').classList.remove('show');
+  });
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('installBanner').classList.remove('show');
+  });
+</script>
+
+<script>
+  // --- Expense Rows ---
+  let activeField = null;
+
+  function addExpense(name = '', amount = '') {
+    const list = document.getElementById('expenseList');
+    const row = document.createElement('div');
+    row.className = 'expense-row';
+    row.innerHTML = `
+      <input type="text" placeholder="e.g. Groceries, Rent, Ali bhai..." value="${name}" />
+      <input type="number" placeholder="Amount (₨)" min="0" value="${amount}" onfocus="activeField=this" />
+      <button class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+    `;
+    list.appendChild(row);
+    row.querySelectorAll('input')[1].addEventListener('focus', function() { activeField = this; });
+  }
+
+  // Add 3 default rows
+  addExpense('', '');
+  addExpense('', '');
+  addExpense('', '');
+
+  // --- Calculator ---
+  let calcExpression = '';
+  let justEvaled = false;
+
+  function updateCalcDisplay() {
+    document.getElementById('calcVal').textContent = calcExpression || '0';
+  }
+
+  function calcInput(val) {
+    const ops = ['+', '-', '*', '/', '%'];
+    if (justEvaled && !ops.includes(val)) {
+      calcExpression = '';
+      justEvaled = false;
+    }
+    if (justEvaled && ops.includes(val)) justEvaled = false;
+    calcExpression += val;
+    document.getElementById('calcExpr').textContent = '';
+    updateCalcDisplay();
+  }
+
+  function calcEqual() {
+    try {
+      let expr = calcExpression.replace(/÷/g, '/').replace(/×/g, '*');
+      // Handle % as divide by 100 applied to previous operand context
+      expr = expr.replace(/(\d+(?:\.\d+)?)%/g, (_, n) => (parseFloat(n) / 100));
+      const result = Function('"use strict"; return (' + expr + ')')();
+      document.getElementById('calcExpr').textContent = calcExpression + ' =';
+      calcExpression = parseFloat(result.toFixed(10)).toString();
+      updateCalcDisplay();
+      justEvaled = true;
+    } catch {
+      calcExpression = '';
+      document.getElementById('calcVal').textContent = 'Error';
+      document.getElementById('calcExpr').textContent = '';
+    }
+  }
+
+  function calcClear() {
+    calcExpression = '';
+    justEvaled = false;
+    document.getElementById('calcExpr').textContent = '';
+    updateCalcDisplay();
+  }
+
+  function calcDel() {
+    calcExpression = calcExpression.slice(0, -1);
+    updateCalcDisplay();
+  }
+
+  function useCalcResult() {
+    if (!activeField) {
+      alert('Click on an expense amount field first, then use this button.');
+      return;
+    }
+    const val = document.getElementById('calcVal').textContent;
+    if (val && val !== 'Error' && val !== '0') {
+      activeField.value = val;
+      activeField.focus();
+    }
+  }
+
+  // Keyboard support for calculator
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement === document.getElementById('totalAmount')) return;
+    const rows = document.querySelectorAll('.expense-row input');
+    for (const r of rows) if (document.activeElement === r && r.type === 'text') return;
+
+    const key = e.key;
+    if ('0123456789.'.includes(key)) calcInput(key);
+    else if (key === '+') calcInput('+');
+    else if (key === '-') calcInput('-');
+    else if (key === '*') calcInput('*');
+    else if (key === '/') { e.preventDefault(); calcInput('/'); }
+    else if (key === '%') calcInput('%');
+    else if (key === 'Enter' || key === '=') calcEqual();
+    else if (key === 'Backspace') calcDel();
+    else if (key === 'Escape') calcClear();
+  });
+
+  // --- Calculate Summary ---
+  function fmt(n) {
+    return '₨ ' + n.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+
+  function calculate() {
+    const total = parseFloat(document.getElementById('totalAmount').value) || 0;
+    const rows = document.querySelectorAll('.expense-row');
+    let spent = 0;
+    const items = [];
+
+    rows.forEach(row => {
+      const inputs = row.querySelectorAll('input');
+      const name = inputs[0].value.trim() || 'Unnamed';
+      const amount = parseFloat(inputs[1].value) || 0;
+      if (amount > 0) {
+        spent += amount;
+        items.push({ name, amount });
+      }
+    });
+
+    const left = total - spent;
+    const pct = total > 0 ? Math.min((spent / total) * 100, 100) : 0;
+    const overBudget = spent > total && total > 0;
+
+    document.getElementById('rTotal').textContent = fmt(total);
+    document.getElementById('rSpent').textContent = fmt(spent);
+    document.getElementById('rLeft').textContent = left < 0 ? '-' + fmt(Math.abs(left)) : fmt(left);
+    document.getElementById('rLeft').style.color = left < 0 ? 'var(--danger)' : 'var(--accent2)';
+
+    const fill = document.getElementById('progressFill');
+    fill.style.width = pct + '%';
+    fill.style.background = pct > 90 ? 'var(--danger)' : pct > 65 ? 'var(--accent)' : 'var(--accent2)';
+
+    document.getElementById('pctLabel').textContent = pct.toFixed(1) + '%';
+    document.getElementById('warningBadge').style.display = overBudget ? 'block' : 'none';
+
+    const blist = document.getElementById('breakdownList');
+    blist.innerHTML = '';
+    if (items.length === 0) {
+      blist.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:10px 0">No expenses added yet.</div>';
+    } else {
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'breakdown-item';
+        div.innerHTML = `<span class="name">${item.name}</span><span class="amt">− ${fmt(item.amount)}</span>`;
+        blist.appendChild(div);
+      });
+    }
+
+    const panel = document.getElementById('resultPanel');
+    panel.style.display = 'block';
+    setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  }
+
+  function resetAll() {
+    document.getElementById('totalAmount').value = '';
+    document.getElementById('expenseList').innerHTML = '';
+    addExpense(); addExpense(); addExpense();
+    document.getElementById('resultPanel').style.display = 'none';
+    calcClear();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function downloadReceipt() {
+    const total = parseFloat(document.getElementById('totalAmount').value) || 0;
+    const rows = document.querySelectorAll('.expense-row');
+    let spent = 0;
+    const items = [];
+    rows.forEach(row => {
+      const inputs = row.querySelectorAll('input');
+      const name = inputs[0].value.trim() || 'Unnamed';
+      const amount = parseFloat(inputs[1].value) || 0;
+      if (amount > 0) { spent += amount; items.push({ name, amount }); }
+    });
+    const left = total - spent;
+    const pct = total > 0 ? Math.min((spent / total) * 100, 100) : 0;
+    const overBudget = spent > total && total > 0;
+    const barColor = pct > 90 ? '#ff5f6d' : pct > 65 ? '#f0c040' : '#4dffb4';
+    const leftColor = left < 0 ? '#ff5f6d' : '#4dffb4';
+    const fmtLeft = left < 0 ? '-' + fmt(Math.abs(left)) : fmt(left);
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-PK', { day:'2-digit', month:'long', year:'numeric' });
+    const timeStr = now.toLocaleTimeString('en-PK', { hour:'2-digit', minute:'2-digit' });
+
+    document.getElementById('rDate').textContent = dateStr + '  •  ' + timeStr;
+    document.getElementById('rrTotal').textContent = fmt(total);
+    document.getElementById('rrSpent').textContent = fmt(spent);
+    document.getElementById('rrSpent2').textContent = fmt(spent);
+    document.getElementById('rrLeft').textContent = fmtLeft;
+    document.getElementById('rrLeft').style.color = leftColor;
+    document.getElementById('rrLeft2').textContent = fmtLeft;
+    document.getElementById('rrLeft2').style.color = leftColor;
+    document.getElementById('rrPct').textContent = pct.toFixed(1) + '%';
+    document.getElementById('rrBar').style.width = pct.toFixed(1) + '%';
+    document.getElementById('rrBar').style.background = barColor;
+    document.getElementById('rrOver').style.display = overBudget ? 'block' : 'none';
+    document.getElementById('rrFooter').textContent = 'Generated by Money Tracker  •  ' + dateStr;
+
+    const rrItems = document.getElementById('rrItems');
+    if (items.length === 0) {
+      rrItems.innerHTML = '<div style="color:#7a849e;font-style:italic;text-align:center;padding:14px">No expenses recorded.</div>';
+    } else {
+      rrItems.innerHTML = items.map(item => `
+        <div class="receipt-item">
+          <span class="ri-name">${item.name}</span>
+          <span class="ri-amt">− ${fmt(item.amount)}</span>
+        </div>`).join('');
+    }
+
+    document.getElementById('receiptOverlay').classList.add('open');
+    document.getElementById('receiptOverlay').scrollTop = 0;
+  }
+
+  function printReceipt() {
+    // Grab the already-filled receipt modal HTML
+    const modal = document.getElementById('receiptModal').cloneNode(true);
+    // Remove the action buttons from the clone
+    const actions = modal.querySelector('.receipt-actions');
+    if (actions) actions.remove();
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Money Receipt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #fff; display: flex; flex-direction: column; align-items: center; padding: 20px; font-family: 'Sora', sans-serif; }
+  @media print { body { padding: 0; } .no-print { display: none !important; } }
+  .receipt-modal { width: 420px; max-width: 100%; background: #0d0f14; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
+  .rh { background: #0d0f14; text-align: center; padding: 28px 20px 20px; border-bottom: 2px solid #f0c040; }
+  .rh h2 { font-size: 20px; font-weight: 800; color: #f0c040; }
+  .rsub { color: #7a849e; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-top: 5px; }
+  .rdate { color: #7a849e; font-size: 11px; margin-top: 7px; }
+  .receipt-summary { display: flex; border-bottom: 1px solid #2a3045; }
+  .rs-box { flex: 1; padding: 14px 8px; text-align: center; border-right: 1px solid #2a3045; background: #161a23; }
+  .rs-box:last-child { border-right: none; }
+  .rl { font-size: 8px; text-transform: uppercase; letter-spacing: 1.5px; color: #7a849e; margin-bottom: 5px; }
+  .rv { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; }
+  .receipt-progress { padding: 12px 20px; background: #1c2130; border-bottom: 1px solid #2a3045; }
+  .rp-meta { display: flex; justify-content: space-between; font-size: 10px; color: #7a849e; margin-bottom: 5px; }
+  .rp-bg { background: #0d0f14; border-radius: 999px; height: 7px; overflow: hidden; }
+  .rp-fill { height: 100%; border-radius: 999px; }
+  .receipt-over { margin: 8px 20px; padding: 7px; background: rgba(255,95,109,0.1); border: 1px solid rgba(255,95,109,0.3); border-radius: 8px; text-align: center; color: #ff5f6d; font-size: 11px; font-weight: 700; }
+  .receipt-breakdown-title { padding: 12px 20px 6px; font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: #7a849e; background: #1c2130; }
+  .receipt-items { background: #1c2130; }
+  .receipt-item { display: flex; justify-content: space-between; padding: 9px 20px; font-size: 13px; border-bottom: 1px solid #2a3045; }
+  .receipt-item:nth-child(even) { background: #161a23; }
+  .receipt-item:last-child { border-bottom: none; }
+  .ri-name { color: #e8ecf4; }
+  .ri-amt { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #ff5f6d; }
+  .receipt-totals { background: #161a23; padding: 12px 20px; border-top: 1px solid #2a3045; }
+  .rt-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 12px; font-weight: 700; }
+  .receipt-footer { background: #0d0f14; text-align: center; padding: 12px; font-size: 9px; color: #7a849e; border-top: 1px solid #2a3045; }
+  .print-btn { margin-top: 16px; padding: 13px 32px; background: linear-gradient(135deg,#4dffb4,#00c896); color: #111; border: none; border-radius: 10px; font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; }
+</style>
+</head>
+<body>
+${modal.outerHTML}
+<button class="print-btn no-print" onclick="window.print()">🖨️ Save as PDF</button>
+<script>window.onload = function(){ window.print(); }<\/script>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+</script>
+</html>
